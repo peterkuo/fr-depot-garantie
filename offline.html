@@ -1,0 +1,1771 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Checks French 1-month/2-month deposit return deadline, calculates statutory 10% monthly late penalty (Loi n° 89-462 Art. 22), and prints a formal Mise en demeure letter.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="France Deposit 10% Penalty — Restitution Dépôt de Garantie">
+  <meta property="og:description" content="French rental deposit deadline checker, 10% monthly statutory late penalty calculator, and printable Mise en demeure (LRAR) letter.">
+  <title>France Deposit 10% Penalty</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --soft: #5a665d;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --warn: #8c3f2b;
+  --warn-bg: #f8ece8;
+  --line: #dfdfd4;
+  --muted-btn: #e7e6dc;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 64px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+main {
+  width: min(100%, 70rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.topbar {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.title-block {
+  min-width: 0;
+  flex: 1;
+}
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.title-row strong {
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.release-meta {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  color: var(--soft);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.byline { opacity: 0.88; }
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  color: var(--soft);
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--muted-btn);
+  padding: 8px 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+#help {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.fatal-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  border: 1px solid #d9b8ae;
+  color: var(--warn);
+}
+.fatal-banner[hidden] { display: none; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    gap: 20px;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.card-head, .result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.card-head h1, .result-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.head-actions {
+  display: flex;
+  gap: 8px;
+}
+.ghost-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+.danger-ghost { color: var(--warn); }
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 520px) {
+  .field-grid { grid-template-columns: 1fr 1fr; }
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.field label, .field-label {
+  font-size: 0.88rem;
+  font-weight: 550;
+  color: var(--ink);
+}
+.field input, .field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.field select {
+  justify-content: flex-start;
+  text-align: left;
+}
+.field-note {
+  margin: -6px 0 0;
+  font-size: 0.82rem;
+  color: var(--soft);
+  line-height: 1.4;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.seg-btn {
+  background: transparent;
+  min-height: 44px;
+  font-size: 0.9rem;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: var(--soft);
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.25;
+}
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px #00000014;
+}
+
+.check-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.letter-details {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.letter-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--accent);
+  cursor: pointer;
+  list-style: none;
+}
+.letter-details summary::before {
+  content: "+";
+  display: inline-block;
+  width: 20px;
+  font-weight: 700;
+}
+.letter-details[open] summary::before { content: "−"; }
+.letter-details:not([open]) .details-body { display: none; }
+#versions:not([open]) > :not(summary) { display: none; }
+.details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.status-badge {
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--muted-btn);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.status-badge.overdue {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.status-badge.ok {
+  background: #e3ece7;
+  color: var(--accent);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 440px) {
+  .metrics-grid { grid-template-columns: 1fr; }
+}
+.metric {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.metric-label {
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+.metric-value {
+  font-size: 1.08rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.metric-sub {
+  font-size: 0.78rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.total-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #eef2ee;
+  border: 1px solid #d2ddd5;
+}
+.total-bar span {
+  font-weight: 600;
+  font-size: 0.96rem;
+}
+.total-bar output {
+  font-size: clamp(1.5rem, 3.6vw, 2rem);
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.warning-box {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.warning-box[hidden] { display: none; }
+
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.primary-btn {
+  flex: 1 1 160px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.secondary-btn {
+  flex: 1 1 120px;
+  background: var(--muted-btn);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.letter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.letter-caption {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--soft);
+}
+.letter-paper {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  max-height: 24rem;
+  overflow: auto;
+}
+.letter-paper pre {
+  margin: 0;
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #1f2621;
+}
+
+.legal-disclaimer {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--soft);
+  line-height: 1.45;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+h2 { margin: 0; }
+h3 { margin-bottom: 0.25rem; }
+p { margin-top: 0.25rem; }
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 100%;
+  white-space: nowrap;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.help-sections p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+#offline {
+  display: flex;
+  margin-top: 1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--muted-btn);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.92rem;
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--soft); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--muted-btn);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast.with-action { pointer-events: auto; }
+#toast:popover-open, #toast.show { opacity: 1; }
+#undoBtn {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff26;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+#undoBtn[hidden] { display: none; }
+
+@media print {
+  @page { margin: 18mm; size: A4; }
+  body {
+    padding: 0;
+    background: #ffffff;
+    display: block;
+  }
+  .topbar, .calc-card, .result-head, .metrics-grid, .total-bar, .warning-box, .action-bar, .letter-caption, .legal-disclaimer, dialog, #toast, #fatalBanner {
+    display: none !important;
+  }
+  .workspace, .result-card, .letter-wrap {
+    display: block;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: #ffffff;
+  }
+  .letter-paper {
+    border: 0;
+    padding: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  .letter-paper pre {
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="title-block">
+        <div class="title-row">
+          <strong id="appTitle" data-text="name">France Deposit 10% Penalty</strong>
+          <span class="release-meta" dir="ltr">
+            <small id="version"></small>
+            <small class="beta-tag">· Beta</small>
+            <small class="byline">by TaiOne</small>
+          </span>
+        </div>
+        <p class="subtitle" data-text="subtitle">France · Law No. 89-462 (Art. 22) · Local Calculator</p>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
+      <span data-text="fatalError">An unexpected error occurred.</span>
+      <button id="fatalResetBtn" type="button" data-text="fatalReset">Reset &amp; reload</button>
+    </div>
+
+    <div class="workspace">
+      <section class="card calc-card" aria-labelledby="calcHeading">
+        <div class="card-head">
+          <h1 id="calcHeading" data-text="calcHeading">Lease Details</h1>
+          <div class="head-actions">
+            <button id="sampleBtn" type="button" class="ghost-btn" data-text="loadSample">Sample</button>
+            <button id="resetBtn" type="button" class="ghost-btn danger-ghost" data-text="clear">Reset</button>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="keyDate" data-text="keyDateLabel">Key return date</label>
+            <input id="keyDate" type="date">
+          </div>
+          <div class="field">
+            <label for="asOfDate" data-text="asOfDateLabel">Reference / return date</label>
+            <input id="asOfDate" type="date">
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label" data-text="edlLabel">Move-out inspection (EDL)</span>
+          <div class="segmented" role="group" aria-label="Move-out inspection">
+            <button id="edlConforme" type="button" class="seg-btn" aria-pressed="true" data-text="edlConforme">Conforming (1 month)</button>
+            <button id="edlNonConforme" type="button" class="seg-btn" aria-pressed="false" data-text="edlNonConforme">Non-conforming (2 months)</button>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="depositAmount" data-text="depositLabel">Security deposit (€)</label>
+            <input id="depositAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="900">
+          </div>
+          <div class="field">
+            <label for="rentAmount" data-text="rentLabel">Monthly rent excl. charges (€)</label>
+            <input id="rentAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="900">
+          </div>
+        </div>
+        <p class="field-note" data-text="rentHint">The 10% penalty is based on monthly rent excl. charges, not the deposit.</p>
+
+        <div class="field">
+          <label for="deductionsAmount" data-text="deductionsLabel">Justified deductions (€)</label>
+          <input id="deductionsAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+        </div>
+
+        <div class="check-group">
+          <label class="check-row" for="coproHoldback">
+            <input id="coproHoldback" type="checkbox">
+            <span data-text="coproLabel">Condominium (copropriété): max 20% holdback pending annual accounts</span>
+          </label>
+          <label class="check-row" for="newAddressSent">
+            <input id="newAddressSent" type="checkbox" checked>
+            <span data-text="newAddressLabel">Forwarding address given to landlord (required for 10% penalty)</span>
+          </label>
+        </div>
+
+        <details id="letterDetails" class="letter-details">
+          <summary data-text="letterDetailsTitle">Customize formal letter (names, addresses, IBAN)</summary>
+          <div class="details-body">
+            <div class="field-grid">
+              <div class="field">
+                <label for="tenantName" data-text="tenantNameLabel">Tenant full name</label>
+                <input id="tenantName" type="text" autocomplete="name" placeholder="Camille Dupont">
+              </div>
+              <div class="field">
+                <label for="cityDate" data-text="cityDateLabel">City (Fait à)</label>
+                <input id="cityDate" type="text" placeholder="Lyon">
+              </div>
+            </div>
+            <div class="field">
+              <label for="tenantNewAddr" data-text="tenantNewAddrLabel">Tenant forwarding address</label>
+              <input id="tenantNewAddr" type="text" placeholder="14 rue de la République, 69002 Lyon">
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="landlordName" data-text="landlordNameLabel">Landlord or agency</label>
+                <input id="landlordName" type="text" placeholder="Agence / Bailleur">
+              </div>
+              <div class="field">
+                <label for="keyMethod" data-text="keyMethodLabel">Key handover method</label>
+                <select id="keyMethod">
+                  <option value="hand" data-text="keyMethodHand">In person (with receipt)</option>
+                  <option value="lrar" data-text="keyMethodLrar">Registered mail (LRAR)</option>
+                  <option value="bailiff" data-text="keyMethodBailiff">Bailiff (Commissaire de justice)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="landlordAddr" data-text="landlordAddrLabel">Landlord address</label>
+              <input id="landlordAddr" type="text" placeholder="8 avenue Jean Jaurès, 69007 Lyon">
+            </div>
+            <div class="field">
+              <label for="propertyAddr" data-text="propertyAddrLabel">Rented property address</label>
+              <input id="propertyAddr" type="text" placeholder="22 rue Victor Hugo, 69002 Lyon">
+            </div>
+            <div class="field">
+              <label for="tenantIban" data-text="tenantIbanLabel">Refund IBAN (optional)</label>
+              <input id="tenantIban" type="text" placeholder="FR76 ...." dir="ltr">
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="card result-card" aria-labelledby="resultHeading">
+        <div class="result-head">
+          <h2 id="resultHeading" data-text="resultHeading">Deadline &amp; 10% Penalty</h2>
+          <span id="statusBadge" class="status-badge">OVERDUE</span>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric">
+            <span class="metric-label" data-text="deadlineLabel">Statutory deadline</span>
+            <strong id="outDeadline" class="metric-value" dir="ltr">—</strong>
+            <small id="outRuleNote" class="metric-sub"></small>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-text="delayLabel">Overdue period</span>
+            <strong id="outDelay" class="metric-value" dir="ltr">—</strong>
+            <small id="outMonthsNote" class="metric-sub"></small>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-text="principalLabel">Deposit balance due</span>
+            <strong id="outPrincipal" class="metric-value" dir="ltr">—</strong>
+            <small id="outPrincipalNote" class="metric-sub"></small>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-text="penaltyLabel">Statutory penalty (10% / mo)</span>
+            <strong id="outPenalty" class="metric-value" dir="ltr">—</strong>
+            <small id="outPenaltyNote" class="metric-sub"></small>
+          </div>
+        </div>
+
+        <div class="total-bar">
+          <span data-text="totalLabel">Total due</span>
+          <output id="outTotal" dir="ltr">0,00 €</output>
+        </div>
+
+        <p id="warningBox" class="warning-box" hidden></p>
+
+        <div class="action-bar">
+          <button id="printBtn" type="button" class="primary-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span data-text="printBtn">Print / PDF</span>
+          </button>
+          <button id="copyLetterBtn" type="button" class="secondary-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copyLetterBtn">Copy letter</span>
+          </button>
+          <button id="shareBtn" type="button" class="secondary-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+            <span data-text="shareBtn">Share</span>
+          </button>
+        </div>
+
+        <div class="letter-wrap">
+          <div class="letter-caption" data-text="letterPreviewHeading">Formal Demand Letter (LRAR · Official French)</div>
+          <article id="letterPaper" class="letter-paper" lang="fr" dir="ltr" aria-label="Mise en demeure">
+            <pre id="letterContent"></pre>
+          </article>
+        </div>
+
+        <p class="legal-disclaimer" data-text="legalDisclaimer">Local estimate only — not formal legal advice. Statutory basis: Art. 22, French Law No. 89-462 of 6 July 1989.</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="help-sections">
+      <p><strong data-text="helpScopeTitle">France only:</strong> <span data-text="helpScopeBody"></span></p>
+      <p><strong data-text="helpDeadlineTitle">1-month or 2-month deadline:</strong> <span data-text="helpDeadlineBody"></span></p>
+      <p><strong data-text="helpPenaltyTitle">10% monthly penalty:</strong> <span data-text="helpPenaltyBody"></span></p>
+      <p><strong data-text="helpAddressTitle">Forwarding address &amp; 20% holdback:</strong> <span data-text="helpAddressBody"></span></p>
+      <p><strong data-text="helpPrivacyTitle">100% local &amp; private:</strong> <span data-text="helpPrivacyBody"></span></p>
+      <p><strong data-text="helpDisclaimerTitle">Disclaimer:</strong> <span data-text="helpDisclaimerBody"></span></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-depot-garantie&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undoBtn">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Region-restricted Class (A) App (FR): French (fr) + English (en) UI only;
+// unsupported browser locales safely fall back to en.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "France Deposit 10% Penalty",
+    "subtitle": "France · Law No. 89-462 (Art. 22) · Local Calculator",
+    "calcHeading": "Lease Details",
+    "loadSample": "Sample",
+    "clear": "Reset",
+    "keyDateLabel": "Key return date",
+    "asOfDateLabel": "Reference / return date",
+    "edlLabel": "Move-out inspection (EDL)",
+    "edlConforme": "Conforming (1 month)",
+    "edlNonConforme": "Non-conforming (2 months)",
+    "depositLabel": "Security deposit (€)",
+    "rentLabel": "Monthly rent excl. charges (€)",
+    "rentHint": "The 10% penalty applies to monthly rent excl. charges, not the deposit.",
+    "deductionsLabel": "Justified deductions (€)",
+    "coproLabel": "Condominium (copropriété): max 20% holdback until annual accounts",
+    "newAddressLabel": "Forwarding address given to landlord (required for 10% penalty)",
+    "letterDetailsTitle": "Customize formal letter (names, addresses, IBAN)",
+    "tenantNameLabel": "Tenant full name",
+    "cityDateLabel": "City (Fait à)",
+    "tenantNewAddrLabel": "Tenant forwarding address",
+    "landlordNameLabel": "Landlord or agency",
+    "keyMethodLabel": "Key handover method",
+    "keyMethodHand": "In person (with receipt)",
+    "keyMethodLrar": "Registered mail (LRAR)",
+    "keyMethodBailiff": "Bailiff (Commissaire de justice)",
+    "landlordAddrLabel": "Landlord address",
+    "propertyAddrLabel": "Rented property address",
+    "tenantIbanLabel": "Refund IBAN (optional)",
+    "resultHeading": "Deadline & 10% Penalty",
+    "deadlineLabel": "Statutory deadline",
+    "delayLabel": "Overdue period",
+    "principalLabel": "Deposit balance due",
+    "penaltyLabel": "Statutory penalty (10% / mo)",
+    "totalLabel": "Total due",
+    "printBtn": "Print / PDF",
+    "copyLetterBtn": "Copy letter",
+    "shareBtn": "Share",
+    "letterPreviewHeading": "Mise en demeure (Registered letter · Official French)",
+    "legalDisclaimer": "Local estimate only — not formal legal advice. Statutory basis: Art. 22, French Law No. 89-462 of 6 July 1989.",
+    "statusOverdue": "OVERDUE",
+    "statusPending": "WITHIN DEADLINE",
+    "statusZero": "NO BALANCE DUE",
+    "statusNeedDate": "ENTER KEY DATE",
+    "rule1m": "1 month (conforming EDL)",
+    "rule2m": "2 months (non-conforming EDL)",
+    "delayDaysMonths": "{days} d · {months} started mo",
+    "delayNone": "0 d · not overdue",
+    "principalBreakdown": "Deposit {dep} − Ded. {ded}",
+    "principalWithCopro": "Incl. 20% holdback ({copro})",
+    "penaltyFormula": "{months} mo × 10% × {rent}",
+    "penaltyNone": "No late penalty",
+    "warnNoAddress": "Without a forwarding address sent to the landlord, the 10% statutory penalty is suspended (Art. 22 al. 7).",
+    "warnCopro": "Up to 20% ({copro}) may be retained pending condominium annual approval, due within 1 month after final accounts.",
+    "warnCap": "Note: In France, statutory deposits are capped at 1 month rent excl. charges (unfurnished) or 2 months (furnished).",
+    "copiedLetter": "Mise en demeure copied.",
+    "copiedSummary": "Summary copied to clipboard.",
+    "copyFailed": "Copy unavailable — select text in the letter box.",
+    "sharedOk": "Summary shared.",
+    "resetDone": "Cleared.",
+    "sampleLoaded": "Sample case loaded.",
+    "undoBtn": "Undo",
+    "restored": "Restored.",
+    "fatalError": "An unexpected display error occurred.",
+    "fatalReset": "Reset & reload",
+    "helpScopeTitle": "France only (Class A):",
+    "helpScopeBody": "Applies exclusively to French residential leases governed by Law No. 89-462 of 6 July 1989 (empty or furnished main residences).",
+    "helpDeadlineTitle": "1-month or 2-month deadline:",
+    "helpDeadlineBody": "Counting calendar months from key return: 1 month if the move-out inventory (état des lieux de sortie) matches move-in, or 2 months if differences are noted.",
+    "helpPenaltyTitle": "10% monthly penalty:",
+    "helpPenaltyBody": "If unpaid after the deadline, the balance increases by 10% of monthly rent excluding charges (loyer en principal) for each monthly period started late.",
+    "helpAddressTitle": "Forwarding address & 20% holdback:",
+    "helpAddressBody": "The 10% penalty does not apply if the tenant did not provide a forwarding address. In a condominium, up to 20% of the deposit may be held until annual accounts close.",
+    "helpPrivacyTitle": "100% local & offline:",
+    "helpPrivacyBody": "All dates, amounts, and addresses stay in your browser only. Nothing is uploaded, and the downloaded offline HTML works without internet.",
+    "helpDisclaimerTitle": "Disclaimer:",
+    "helpDisclaimerBody": "This tool provides indicative estimates only and does not constitute formal legal advice.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Restitution Dépôt de Garantie",
+    "subtitle": "France · Loi n° 89-462 (Art. 22) · Calculateur local",
+    "calcHeading": "Données du bail",
+    "loadSample": "Exemple",
+    "clear": "Réinitialiser",
+    "keyDateLabel": "Date de remise des clés",
+    "asOfDateLabel": "Date de calcul / restitution",
+    "edlLabel": "État des lieux de sortie",
+    "edlConforme": "Conforme (délai 1 mois)",
+    "edlNonConforme": "Non conforme (délai 2 mois)",
+    "depositLabel": "Dépôt de garantie versé (€)",
+    "rentLabel": "Loyer mensuel hors charges (€)",
+    "rentHint": "La majoration de 10 % se calcule sur le loyer hors charges, et non sur le dépôt.",
+    "deductionsLabel": "Retenues justifiées (€)",
+    "coproLabel": "Immeuble en copropriété : provision max. 20 % retenue jusqu'à l'arrêté des comptes",
+    "newAddressLabel": "Nouvelle adresse communiquée au bailleur (requise pour la majoration)",
+    "letterDetailsTitle": "Personnaliser la mise en demeure (noms, adresses, IBAN)",
+    "tenantNameLabel": "Nom complet du locataire",
+    "cityDateLabel": "Fait à (ville)",
+    "tenantNewAddrLabel": "Votre nouvelle adresse",
+    "landlordNameLabel": "Bailleur ou agence",
+    "keyMethodLabel": "Mode de remise des clés",
+    "keyMethodHand": "En main propre (contre récépissé)",
+    "keyMethodLrar": "Lettre recommandée AR",
+    "keyMethodBailiff": "Commissaire de justice",
+    "landlordAddrLabel": "Adresse du bailleur",
+    "propertyAddrLabel": "Adresse du logement loué",
+    "tenantIbanLabel": "IBAN de remboursement (facultatif)",
+    "resultHeading": "Échéance & majoration légale",
+    "deadlineLabel": "Date limite légale",
+    "delayLabel": "Retard constaté",
+    "principalLabel": "Solde exigible du dépôt",
+    "penaltyLabel": "Majoration légale (10 % / mois)",
+    "totalLabel": "Total à restituer",
+    "printBtn": "Imprimer / PDF",
+    "copyLetterBtn": "Copier la lettre",
+    "shareBtn": "Partager",
+    "letterPreviewHeading": "Mise en demeure (Lettre recommandée AR · français officiel)",
+    "legalDisclaimer": "Simulation indicative effectuée 100 % sur votre appareil — ne constitue pas un avis juridique officiel. Base légale : art. 22 de la loi n° 89-462 du 6 juillet 1989.",
+    "statusOverdue": "EN RETARD",
+    "statusPending": "DÉLAI EN COURS",
+    "statusZero": "AUCUN SOLDE DÛ",
+    "statusNeedDate": "DATE REQUISE",
+    "rule1m": "1 mois (état des lieux conforme)",
+    "rule2m": "2 mois (état des lieux non conforme)",
+    "delayDaysMonths": "{days} j · {months} mois commencé(s)",
+    "delayNone": "0 j · dans les délais",
+    "principalBreakdown": "Dépôt {dep} − Retenues {ded}",
+    "principalWithCopro": "Dont provision 20 % ({copro})",
+    "penaltyFormula": "{months} mois × 10 % × {rent}",
+    "penaltyNone": "Aucune majoration",
+    "warnNoAddress": "Sans transmission de votre nouvelle adresse au bailleur, la majoration de 10 % n'est pas due (art. 22 al. 7).",
+    "warnCopro": "Provision maximale de 20 % ({copro}) conservable jusqu'à l'arrêté des comptes de copropriété (régularisation sous 1 mois après approbation).",
+    "warnCap": "Rappel : en France, le dépôt de garantie est plafonné à 1 mois de loyer HC (location vide) ou 2 mois (meublée).",
+    "copiedLetter": "Lettre de mise en demeure copiée.",
+    "copiedSummary": "Résumé copié dans le presse-papiers.",
+    "copyFailed": "Copie impossible — sélectionnez le texte de la lettre.",
+    "sharedOk": "Résumé partagé.",
+    "resetDone": "Champs réinitialisés.",
+    "sampleLoaded": "Exemple chargé.",
+    "undoBtn": "Annuler",
+    "restored": "Données restaurées.",
+    "fatalError": "Une erreur d'affichage inattendue s'est produite.",
+    "fatalReset": "Réinitialiser et recharger",
+    "helpScopeTitle": "France uniquement (catégorie A) :",
+    "helpScopeBody": "Outil dédié aux baux d'habitation en France régis par la loi n° 89-462 du 6 juillet 1989 (résidence principale vide ou meublée).",
+    "helpDeadlineTitle": "Délai de 1 ou 2 mois :",
+    "helpDeadlineBody": "Calculé de quantième à quantième à partir de la remise des clés : 1 mois si l'état des lieux de sortie est conforme à l'entrée, 2 mois sinon.",
+    "helpPenaltyTitle": "Majoration de 10 % par mois :",
+    "helpPenaltyBody": "À défaut de restitution dans le délai, le solde dû est majoré de 10 % du loyer mensuel hors charges (en principal) pour chaque période mensuelle commencée en retard.",
+    "helpAddressTitle": "Nouvelle adresse & provision 20 % :",
+    "helpAddressBody": "La majoration ne s'applique pas si le locataire n'a pas communiqué sa nouvelle adresse. En copropriété, le bailleur peut retenir jusqu'à 20 % jusqu'à l'arrêté annuel des comptes.",
+    "helpPrivacyTitle": "100 % local et hors ligne :",
+    "helpPrivacyBody": "Toutes vos dates, montants et adresses restent dans votre navigateur. Aucune donnée n'est envoyée et le fichier HTML hors ligne fonctionne sans connexion.",
+    "helpDisclaimerTitle": "Avertissement :",
+    "helpDisclaimerBody": "Calculateur fourni à titre purement indicatif ; il ne remplace pas un avis juridique personnalisé.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const base = tag.toLowerCase().replaceAll('_', '-').split('-')[0];
+  if (base === 'fr') return 'fr';
+  if (base === 'en') return 'en';
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langKey = 'fr-depot-garantie.language';
+const stateKey = 'fr-depot-garantie.state.v1';
+const SCHEMA_VERSION = 1;
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+let toastTimer = 0;
+let undoHandler = null;
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  undoHandler = null;
+  if (undoBtn) undoBtn.hidden = true;
+  if (!toast) return;
+  toast.classList.remove('show', 'with-action');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function showToast(message, durationMs = 2000, onUndo = null) {
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  undoHandler = typeof onUndo === 'function' ? onUndo : null;
+  if (undoBtn) undoBtn.hidden = !undoHandler;
+  toast.classList.toggle('with-action', Boolean(undoHandler));
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+if (undoBtn) {
+  undoBtn.onclick = () => {
+    const fn = undoHandler;
+    hideToast();
+    if (fn) fn();
+  };
+}
+
+// Global escape hatch for unexpected runtime failures
+function showFatalBanner() {
+  const banner = el('fatalBanner');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', showFatalBanner);
+window.addEventListener('unhandledrejection', showFatalBanner);
+el('fatalResetBtn').onclick = () => {
+  try { localStorage.removeItem(stateKey); } catch {}
+  state = defaultSampleState();
+  userModified = false;
+  translate();
+  const banner = el('fatalBanner');
+  if (banner) banner.hidden = true;
+};
+
+// Pure ISO date helpers (timezone-safe UTC calendar arithmetic)
+function parseISODate(str) {
+  if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+  const [y, m, d] = str.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return dt;
+}
+
+function toISODate(dt) {
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function todayISO() {
+  const now = new Date();
+  return toISODate(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
+}
+
+function shiftDaysISO(iso, deltaDays) {
+  const dt = parseISODate(iso) || parseISODate(todayISO());
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return toISODate(dt);
+}
+
+function addMonthsQuantieme(dt, months) {
+  const y = dt.getUTCFullYear();
+  const m = dt.getUTCMonth();
+  const d = dt.getUTCDate();
+  const targetMonth = m + months;
+  const targetYear = y + Math.floor(targetMonth / 12);
+  const normMonth = ((targetMonth % 12) + 12) % 12;
+  const lastDay = new Date(Date.UTC(targetYear, normMonth + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(targetYear, normMonth, Math.min(d, lastDay)));
+}
+
+function diffDays(a, b) {
+  return Math.round((b.getTime() - a.getTime()) / 86400000);
+}
+
+function countStartedLateMonths(deadlineDt, asOfDt) {
+  if (!deadlineDt || !asOfDt || asOfDt.getTime() <= deadlineDt.getTime()) return 0;
+  let k = 1;
+  while (k < 1200 && addMonthsQuantieme(deadlineDt, k).getTime() < asOfDt.getTime()) {
+    k++;
+  }
+  return k;
+}
+
+// Compute statutory deadline, net balance, and 10% late penalty under Art. 22 Law 89-462
+function computeCase(data) {
+  const keyDt = parseISODate(data.keyDate);
+  const asOfDt = parseISODate(data.asOfDate) || parseISODate(todayISO());
+  const deposit = Math.max(0, Number(data.depositAmount) || 0);
+  const rent = Math.max(0, Number(data.rentAmount) || 0);
+  const deductions = Math.max(0, Number(data.deductionsAmount) || 0);
+  const monthsAllowed = data.edlStatus === 'non-conforme' ? 2 : 1;
+  const coproCap = data.coproHoldback ? Math.round(deposit * 0.2 * 100) / 100 : 0;
+  const netAfterDeductions = Math.max(0, Math.round((deposit - deductions) * 100) / 100);
+  const coproRetained = Math.min(netAfterDeductions, coproCap);
+  const principalDue = Math.max(0, Math.round((netAfterDeductions - coproRetained) * 100) / 100);
+
+  if (!keyDt) {
+    return {
+      hasDate: false,
+      monthsAllowed,
+      deadlineDt: null,
+      daysLate: 0,
+      monthsLate: 0,
+      deposit,
+      rent,
+      deductions,
+      coproRetained,
+      principalDue,
+      penaltyPerMonth: Math.round(rent * 0.1 * 100) / 100,
+      penaltyTotal: 0,
+      totalDue: principalDue
+    };
+  }
+
+  const deadlineDt = addMonthsQuantieme(keyDt, monthsAllowed);
+  const daysLate = Math.max(0, diffDays(deadlineDt, asOfDt));
+  const monthsLate = principalDue > 0 ? countStartedLateMonths(deadlineDt, asOfDt) : 0;
+  const penaltyPerMonth = Math.round(rent * 0.1 * 100) / 100;
+  const penaltyTotal = (data.newAddressSent && principalDue > 0 && monthsLate > 0)
+    ? Math.round(monthsLate * penaltyPerMonth * 100) / 100
+    : 0;
+  const totalDue = Math.round((principalDue + penaltyTotal) * 100) / 100;
+
+  return {
+    hasDate: true,
+    monthsAllowed,
+    deadlineDt,
+    daysLate,
+    monthsLate,
+    deposit,
+    rent,
+    deductions,
+    coproRetained,
+    principalDue,
+    penaltyPerMonth,
+    penaltyTotal,
+    totalDue
+  };
+}
+
+function defaultSampleState() {
+  const today = todayISO();
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    keyDate: shiftDaysISO(today, -75),
+    asOfDate: today,
+    edlStatus: 'conforme',
+    depositAmount: '900',
+    rentAmount: '900',
+    deductionsAmount: '0',
+    coproHoldback: false,
+    newAddressSent: true,
+    tenantName: '',
+    tenantNewAddr: '',
+    landlordName: '',
+    landlordAddr: '',
+    propertyAddr: '',
+    keyMethod: 'hand',
+    cityDate: '',
+    tenantIban: ''
+  };
+}
+
+function emptyState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    keyDate: '',
+    asOfDate: todayISO(),
+    edlStatus: 'conforme',
+    depositAmount: '',
+    rentAmount: '',
+    deductionsAmount: '0',
+    coproHoldback: false,
+    newAddressSent: true,
+    tenantName: '',
+    tenantNewAddr: '',
+    landlordName: '',
+    landlordAddr: '',
+    propertyAddr: '',
+    keyMethod: 'hand',
+    cityDate: '',
+    tenantIban: ''
+  };
+}
+
+function sanitizeState(raw) {
+  const base = defaultSampleState();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const str = (k, max = 200) => typeof raw[k] === 'string' ? raw[k].slice(0, max) : base[k];
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    keyDate: typeof raw.keyDate === 'string' && (raw.keyDate === '' || parseISODate(raw.keyDate)) ? raw.keyDate : base.keyDate,
+    asOfDate: typeof raw.asOfDate === 'string' && parseISODate(raw.asOfDate) ? raw.asOfDate : base.asOfDate,
+    edlStatus: raw.edlStatus === 'non-conforme' ? 'non-conforme' : 'conforme',
+    depositAmount: str('depositAmount', 20),
+    rentAmount: str('rentAmount', 20),
+    deductionsAmount: str('deductionsAmount', 20),
+    coproHoldback: Boolean(raw.coproHoldback),
+    newAddressSent: raw.newAddressSent === undefined ? true : Boolean(raw.newAddressSent),
+    tenantName: str('tenantName', 120),
+    tenantNewAddr: str('tenantNewAddr', 220),
+    landlordName: str('landlordName', 120),
+    landlordAddr: str('landlordAddr', 220),
+    propertyAddr: str('propertyAddr', 220),
+    keyMethod: ['hand', 'lrar', 'bailiff'].includes(raw.keyMethod) ? raw.keyMethod : 'hand',
+    cityDate: str('cityDate', 80),
+    tenantIban: str('tenantIban', 42)
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return defaultSampleState();
+    return sanitizeState(JSON.parse(raw));
+  } catch {
+    return defaultSampleState();
+  }
+}
+
+function saveState(st) {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify(st));
+  } catch {}
+}
+
+let state = loadState();
+let userModified = false;
+
+function hasActiveWork() {
+  return userModified;
+}
+
+// Language setup (fr + en only)
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(langKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatEuro(amount, lang = currentLang()) {
+  const num = Number.isFinite(amount) ? amount : 0;
+  try {
+    return new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(num);
+  } catch {
+    return num.toFixed(2) + ' €';
+  }
+}
+
+function formatDateUI(dt, lang = currentLang()) {
+  if (!dt) return '—';
+  try {
+    return new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', {
+      timeZone: 'UTC',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    }).format(dt);
+  } catch {
+    return toISODate(dt);
+  }
+}
+
+function formatDateFrenchFormal(dt) {
+  if (!dt) return '[Date]';
+  try {
+    return new Intl.DateTimeFormat('fr-FR', {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(dt);
+  } catch {
+    return toISODate(dt);
+  }
+}
+
+function buildMiseEnDemeure(st, res) {
+  const tenantName = st.tenantName.trim() || '[Prénom NOM du locataire]';
+  const tenantAddr = st.tenantNewAddr.trim() || '[Votre nouvelle adresse postale]';
+  const landlordName = st.landlordName.trim() || '[Nom du bailleur / de l’agence]';
+  const landlordAddr = st.landlordAddr.trim() || '[Adresse du bailleur / de l’agence]';
+  const propertyAddr = st.propertyAddr.trim() || '[Adresse du logement loué]';
+  const city = st.cityDate.trim() || '[Ville]';
+
+  const keyDt = parseISODate(st.keyDate);
+  const asOfDt = parseISODate(st.asOfDate) || parseISODate(todayISO());
+  const keyStr = keyDt ? formatDateFrenchFormal(keyDt) : '[Date de remise des clés]';
+  const deadlineStr = res.deadlineDt ? formatDateFrenchFormal(res.deadlineDt) : '[Date limite légale]';
+  const todayStr = formatDateFrenchFormal(asOfDt);
+
+  const methodMap = {
+    hand: 'en main propre contre récépissé',
+    lrar: 'par lettre recommandée avec accusé de réception',
+    bailiff: 'par acte de commissaire de justice'
+  };
+  const keyMethodText = methodMap[st.keyMethod] || methodMap.hand;
+
+  const edlText = st.edlStatus === 'non-conforme'
+    ? `L'état des lieux de sortie comportant des réserves par rapport à l'état des lieux d'entrée, le délai légal de restitution était fixé à deux mois, soit au plus tard le ${deadlineStr}.`
+    : `L'état des lieux de sortie étant conforme à l'état des lieux d'entrée, le délai légal de restitution était fixé à un mois, soit au plus tard le ${deadlineStr}.`;
+
+  const lines = [
+    tenantName,
+    tenantAddr,
+    '',
+    `À l'attention de : ${landlordName}`,
+    landlordAddr,
+    '',
+    `Fait à ${city}, le ${todayStr}`,
+    '',
+    'Lettre recommandée avec accusé de réception (LRAR)',
+    'Objet : Mise en demeure de restituer le dépôt de garantie et la majoration légale de 10 %',
+    `Logement concerné : ${propertyAddr}`,
+    '',
+    'Madame, Monsieur,',
+    '',
+    `Locataire du logement cité en objet, je vous ai restitué les clés le ${keyStr} (${keyMethodText}), date à laquelle je vous ai également communiqué ma nouvelle adresse.`,
+    '',
+    `Conformément à l'article 22 de la loi n° 89-462 du 6 juillet 1989 (modifiée par la loi ALUR), le dépôt de garantie d'un montant initial de ${formatEuro(res.deposit, 'fr')} devait m'être restitué dans le délai légal. ${edlText}`,
+    '',
+    'À ce jour, le solde exigible n’a pas été intégralement restitué. En application de l’article 22, alinéa 7, de ladite loi, le dépôt de garantie restant dû est majoré de plein droit d’une somme égale à 10 % du loyer mensuel en principal (hors charges) pour chaque période mensuelle commencée en retard :',
+    '',
+    `• Dépôt de garantie versé : ${formatEuro(res.deposit, 'fr')}`,
+    `• Retenues justifiées déduites : ${formatEuro(res.deductions, 'fr')}`
+  ];
+
+  if (res.coproRetained > 0) {
+    lines.push(`• Provision copropriété (20 % max. jusqu'à l'arrêté des comptes) : -${formatEuro(res.coproRetained, 'fr')}`);
+  }
+  lines.push(`• Solde principal du dépôt exigible : ${formatEuro(res.principalDue, 'fr')}`);
+  lines.push(`• Loyer mensuel hors charges (base 10 %) : ${formatEuro(res.rent, 'fr')}`);
+
+  if (st.newAddressSent && res.monthsLate > 0) {
+    lines.push(`• Majoration légale (${res.monthsLate} mois commencé(s) × 10 % × ${formatEuro(res.rent, 'fr')}) : ${formatEuro(res.penaltyTotal, 'fr')}`);
+  } else if (!st.newAddressSent) {
+    lines.push('• Majoration légale : 0,00 € (nouvelle adresse non encore transmise)');
+  } else {
+    lines.push('• Majoration légale à ce jour : 0,00 € (délai légal non encore expiré)');
+  }
+
+  lines.push(`• TOTAL RÉCLAMÉ À CE JOUR : ${formatEuro(res.totalDue, 'fr')}`);
+  lines.push('');
+
+  if (st.tenantIban.trim()) {
+    lines.push(`En conséquence, je vous mets en demeure de me verser la somme totale de ${formatEuro(res.totalDue, 'fr')} sous huit (8) jours à compter de la réception de la présente, par virement bancaire sur le compte IBAN : ${st.tenantIban.trim()}.`);
+  } else {
+    lines.push(`En conséquence, je vous mets en demeure de me restituer la somme totale de ${formatEuro(res.totalDue, 'fr')} sous huit (8) jours à compter de la réception de la présente.`);
+  }
+
+  lines.push('');
+  lines.push('À défaut de règlement complet dans ce délai, je me verrai contraint(e) de saisir la Commission départementale de conciliation (CDC) ainsi que le juge des contentieux de la protection (tribunal judiciaire) sans autre avis.');
+  lines.push('');
+  lines.push('Veuillez agréer, Madame, Monsieur, l’expression de mes salutations distinguées.');
+  lines.push('');
+  lines.push(tenantName);
+
+  return lines.join('\n');
+}
+
+function fmt(tpl, vars) {
+  return String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : ''));
+}
+
+function render() {
+  const lang = currentLang();
+  const t = messages[lang];
+  const res = computeCase(state);
+
+  // Sync input controls without clobbering active cursor if unchanged
+  const syncVal = (id, val) => {
+    const node = el(id);
+    if (node && node.value !== val) node.value = val;
+  };
+  syncVal('keyDate', state.keyDate);
+  syncVal('asOfDate', state.asOfDate);
+  syncVal('depositAmount', state.depositAmount);
+  syncVal('rentAmount', state.rentAmount);
+  syncVal('deductionsAmount', state.deductionsAmount);
+  syncVal('tenantName', state.tenantName);
+  syncVal('tenantNewAddr', state.tenantNewAddr);
+  syncVal('landlordName', state.landlordName);
+  syncVal('landlordAddr', state.landlordAddr);
+  syncVal('propertyAddr', state.propertyAddr);
+  syncVal('keyMethod', state.keyMethod);
+  syncVal('cityDate', state.cityDate);
+  syncVal('tenantIban', state.tenantIban);
+
+  el('coproHoldback').checked = state.coproHoldback;
+  el('newAddressSent').checked = state.newAddressSent;
+  el('edlConforme').setAttribute('aria-pressed', String(state.edlStatus === 'conforme'));
+  el('edlNonConforme').setAttribute('aria-pressed', String(state.edlStatus === 'non-conforme'));
+
+  const badge = el('statusBadge');
+  badge.classList.remove('overdue', 'ok');
+  if (!res.hasDate) {
+    badge.textContent = t.statusNeedDate;
+  } else if (res.principalDue <= 0) {
+    badge.textContent = t.statusZero;
+    badge.classList.add('ok');
+  } else if (res.daysLate > 0) {
+    badge.textContent = t.statusOverdue;
+    badge.classList.add('overdue');
+  } else {
+    badge.textContent = t.statusPending;
+    badge.classList.add('ok');
+  }
+
+  el('outDeadline').textContent = res.hasDate ? formatDateUI(res.deadlineDt, lang) : '—';
+  el('outRuleNote').textContent = res.monthsAllowed === 2 ? t.rule2m : t.rule1m;
+
+  el('outDelay').textContent = res.hasDate
+    ? (res.daysLate > 0 ? fmt(t.delayDaysMonths, { days: res.daysLate, months: res.monthsLate }) : t.delayNone)
+    : '—';
+  el('outMonthsNote').textContent = res.hasDate && res.daysLate > 0
+    ? `${res.monthsLate} × 10%`
+    : '';
+
+  el('outPrincipal').textContent = formatEuro(res.principalDue, lang);
+  el('outPrincipalNote').textContent = res.coproRetained > 0
+    ? fmt(t.principalWithCopro, { copro: formatEuro(res.coproRetained, lang) })
+    : fmt(t.principalBreakdown, { dep: formatEuro(res.deposit, lang), ded: formatEuro(res.deductions, lang) });
+
+  el('outPenalty').textContent = formatEuro(res.penaltyTotal, lang);
+  el('outPenaltyNote').textContent = res.penaltyTotal > 0
+    ? fmt(t.penaltyFormula, { months: res.monthsLate, rent: formatEuro(res.rent, lang) })
+    : t.penaltyNone;
+
+  el('outTotal').textContent = formatEuro(res.totalDue, lang);
+
+  // Contextual statutory warnings
+  const warnings = [];
+  if (!state.newAddressSent && res.daysLate > 0) warnings.push(t.warnNoAddress);
+  if (state.coproHoldback && res.coproRetained > 0) {
+    warnings.push(fmt(t.warnCopro, { copro: formatEuro(res.coproRetained, lang) }));
+  }
+  if (res.rent > 0 && res.deposit > res.rent * 2) warnings.push(t.warnCap);
+  const warnBox = el('warningBox');
+  if (warnings.length) {
+    warnBox.textContent = warnings.join(' ');
+    warnBox.hidden = false;
+  } else {
+    warnBox.textContent = '';
+    warnBox.hidden = true;
+  }
+
+  el('letterContent').textContent = buildMiseEnDemeure(state, res);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key] !== undefined) node.textContent = t[key];
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'fr-depot-garantie', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(langKey, choice);
+    else localStorage.removeItem(langKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+function patchState(patch) {
+  userModified = true;
+  state = { ...state, ...patch, schemaVersion: SCHEMA_VERSION };
+  saveState(state);
+  render();
+}
+
+for (const id of [
+  'keyDate', 'asOfDate', 'depositAmount', 'rentAmount', 'deductionsAmount',
+  'tenantName', 'tenantNewAddr', 'landlordName', 'landlordAddr',
+  'propertyAddr', 'keyMethod', 'cityDate', 'tenantIban'
+]) {
+  el(id).addEventListener('input', e => patchState({ [id]: e.target.value }));
+  el(id).addEventListener('change', e => patchState({ [id]: e.target.value }));
+}
+el('coproHoldback').addEventListener('change', e => patchState({ coproHoldback: e.target.checked }));
+el('newAddressSent').addEventListener('change', e => patchState({ newAddressSent: e.target.checked }));
+el('edlConforme').onclick = () => patchState({ edlStatus: 'conforme' });
+el('edlNonConforme').onclick = () => patchState({ edlStatus: 'non-conforme' });
+
+el('sampleBtn').onclick = () => {
+  const prev = { ...state };
+  state = defaultSampleState();
+  userModified = true;
+  saveState(state);
+  render();
+  showToast(messages[currentLang()].sampleLoaded, 4000, () => {
+    state = prev;
+    saveState(state);
+    render();
+    showToast(messages[currentLang()].restored);
+  });
+};
+
+el('resetBtn').onclick = () => {
+  const prev = { ...state };
+  state = emptyState();
+  userModified = true;
+  saveState(state);
+  render();
+  showToast(messages[currentLang()].resetDone, 4500, () => {
+    state = prev;
+    saveState(state);
+    render();
+    showToast(messages[currentLang()].restored);
+  });
+};
+
+async function copyText(text, successMsg) {
+  const t = messages[currentLang()];
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(successMsg);
+      return true;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (ok) {
+      showToast(successMsg);
+      return true;
+    }
+  } catch {}
+  showToast(t.copyFailed, 2800);
+  return false;
+}
+
+el('printBtn').onclick = () => {
+  window.print();
+};
+
+el('copyLetterBtn').onclick = () => {
+  const t = messages[currentLang()];
+  copyText(el('letterContent').textContent || '', t.copiedLetter);
+};
+
+el('shareBtn').onclick = async () => {
+  const lang = currentLang();
+  const t = messages[lang];
+  const res = computeCase(state);
+  const publicUrl = 'https://peterkuo.github.io/fr-depot-garantie/';
+  const deadlineStr = res.hasDate ? formatDateUI(res.deadlineDt, lang) : '—';
+  // Privacy-safe summary: no names, addresses, or IBAN included
+  const summary = lang === 'fr'
+    ? `Restitution Dépôt de Garantie (Art. 22 loi 89-462)\nÉchéance légale : ${deadlineStr}\nRetard : ${res.monthsLate} mois commencé(s)\nSolde dépôt : ${formatEuro(res.principalDue, 'fr')}\nMajoration 10 % : ${formatEuro(res.penaltyTotal, 'fr')}\nTotal réclamé : ${formatEuro(res.totalDue, 'fr')}\n${publicUrl}`
+    : `France Deposit 10% Penalty (Law 89-462 Art. 22)\nDeadline: ${deadlineStr}\nStarted months late: ${res.monthsLate}\nDeposit due: ${formatEuro(res.principalDue, 'en')}\n10% Penalty: ${formatEuro(res.penaltyTotal, 'en')}\nTotal due: ${formatEuro(res.totalDue, 'en')}\n${publicUrl}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t.appTitle, text: summary, url: publicUrl });
+      showToast(t.sharedOk);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  copyText(summary, t.copiedSummary);
+};
+
+translate();
+</script>
+</body>
+</html>
