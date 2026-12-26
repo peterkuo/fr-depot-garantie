@@ -38,3 +38,11 @@
 
 - 本工具僅供本機試算與草擬正式催告信參考，不構成正式法律意見（已於結果區及「？」說明頁標示）。
 - 下一步：由 **GH 發布員** 依序建立 `peterkuo/fr-depot-garantie`、推送 `main`、啟用 GitHub Pages、並於 `webApps` 公開清單標記 `data-region="FR"` 與 `Beta` 標籤收錄。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T10:53:16.106Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/fr-depot-garantie（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/fr-depot-garantie/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs fr-depot-garantie --sync --queue` 投遞至 `webApps` 待合批收錄。
