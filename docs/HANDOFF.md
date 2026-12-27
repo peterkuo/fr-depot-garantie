@@ -16,7 +16,7 @@
 
 ## 預覽編號與版號
 
-- 目前版本：`v001`（畫面顯示 `v001 · Beta by TaiOne`，`version.js` 為 `const RELEASE = 'v001';`）。
+- 目前版本：`v002`（畫面顯示 `v002 · Beta by TaiOne`，`version.js` 為 `const RELEASE = 'v002';`）。
 - 預覽建置：`node tools/prepare-preview.mjs` 已同步產生單檔 `offline.html`。
 
 ## 歷史版本與瀏覽統計
@@ -46,3 +46,9 @@
 - **正式網址**：https://peterkuo.github.io/fr-depot-garantie/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs fr-depot-garantie --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## Wave 2 修繕紀錄（v002）
+- 修復 `#appTitle` 錯綁 `data-text="name"` 導致標題顯示「English／Français」之重大文案 Bug（R128），改綁 `data-text="appTitle"` 並於 `tools/verify.mjs` 補上防回歸斷言。
+- 補上全域 `[hidden] { display: none !important; }`（R105，與 `@media print` 相容無衝突）與 `#toast:not(:popover-open):not(.show) { display: none; }`（R154）。
+- 於「？」說明彈窗 `<footer>`（`<!-- web:install -->` 之外）補上 R110 `#moreApps` 連結，同步補齊 `en` / `fr` `moreApps` 字串，並更新 `tools/history.mjs` 與 `tools/verify.mjs` 雙連結白名單。
+- 升版至 `v002`、重建 `offline.html`、封存 `history/v001.html`。

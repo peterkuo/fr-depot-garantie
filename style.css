@@ -23,6 +23,7 @@
   :root { --top-gap: 24px; }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
@@ -579,6 +580,7 @@ footer a, summary { color: var(--accent); cursor: pointer; }
   transition: opacity 0.18s ease;
 }
 #toast.with-action { pointer-events: auto; }
+#toast:not(:popover-open):not(.show) { display: none; }
 #toast:popover-open, #toast.show { opacity: 1; }
 #undoBtn {
   min-height: 36px;
