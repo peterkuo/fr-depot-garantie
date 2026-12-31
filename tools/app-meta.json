@@ -1,0 +1,68 @@
+{
+  "slug": "fr-depot-garantie",
+  "region": "FR",
+  "modelFamily": "M04",
+  "defaultLang": "fr",
+  "themeColor": "#1d4ed8",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "France Deposit Cap & 10% Penalty (2026)",
+  "displayNameZh": "法國租屋押金上限與遲還10%罰金（2026）",
+  "shortName": "Dépôt Garantie FR",
+  "descriptionEn": "Calculate France 2026 statutory security deposit caps (1m vide, 2m meublé, €0 bail mobilité), 1-month/2-month return deadlines, 20% copropriété holdback cap, and 10% monthly late penalty under Loi n° 89-462 Art. 22.",
+  "langs": ["fr", "en", "zh-TW"],
+  "presets": {
+    "videConforme": {
+      "leaseType": "vide",
+      "monthlyRentHorsChargesEur": "1000.00",
+      "depositPaidEur": "1000.00",
+      "exitInventoryConforming": "true",
+      "lateMonthsCommenced": "0"
+    },
+    "videLate3m": {
+      "leaseType": "vide",
+      "monthlyRentHorsChargesEur": "1000.00",
+      "depositPaidEur": "1000.00",
+      "exitInventoryConforming": "true",
+      "lateMonthsCommenced": "3"
+    },
+    "meubleNonConforme": {
+      "leaseType": "meuble",
+      "monthlyRentHorsChargesEur": "1200.00",
+      "depositPaidEur": "2400.00",
+      "exitInventoryConforming": "false",
+      "lateMonthsCommenced": "2"
+    },
+    "bailMobilite": {
+      "leaseType": "bail_mobilite",
+      "monthlyRentHorsChargesEur": "1000.00",
+      "depositPaidEur": "0.00",
+      "exitInventoryConforming": "true",
+      "lateMonthsCommenced": "0"
+    }
+  },
+  "directoryNames": {
+    "en": "France Deposit 10% Penalty",
+    "zh-TW": "法國租屋押金遲還10%罰金與催告信",
+    "zh-CN": "法国租房押金迟还10%罚金与催告信",
+    "ja": "フランス敷金返還期限・10%遅延罰計算",
+    "ko": "프랑스 보증금 반환·10% 연체료 계산기",
+    "es": "Fianza Francia: plazo y penalización 10%",
+    "pt": "Caução França: prazo e multa de 10%",
+    "fr": "Restitution Dépôt de Garantie (10 %)",
+    "de": "Kaution Frankreich: Frist & 10 % Zuschlag",
+    "it": "Cauzione Francia: scadenza e penale 10%",
+    "ru": "Залог во Франции: срок и пеня 10%",
+    "tr": "Fransa Depozito İadesi ve %10 Ceza",
+    "ar": "استرداد التأمين بفرنسا وغرامة 10%",
+    "hi": "फ़्रांस जमा राशि वापसी व 10% जुर्माना",
+    "bn": "ফ্রান্স জামানত ফেরত ও ১০% জরিমানা",
+    "id": "Pengembalian Deposit Prancis & Denda 10%",
+    "vi": "Hoàn cọc thuê nhà Pháp & phạt 10%",
+    "th": "คำนวณคืนมัดจำฝรั่งเศสและค่าปรับ 10%"
+  },
+  "lawScopeZh": "法國 2026 住宅租賃押金上限與遲還 10% 罰金（Loi n° 89-462 第 22 條：空屋 1 個月／附家具 2 個月／流動租約 €0、退租點交 1／2 個月期限、遲還每月 10% 罰金與管委會 20% 暫留上限）之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "法國 2026 租屋押金上限、返還期限與遲還 10% 罰金即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（法定押金上限、返還期限、遲還 10% 罰金）與完整明細",
+  "phoneReasonZh": "行動裝置快速查核法國 Loi n° 89-462 Art. 22 押金上限、返還期限與每月 10% 遲還罰金",
+  "desktopReasonZh": "桌面瀏覽器核對法國 2026 官方條文、押金超收檢查、遲還罰金明細與 A4 列印存檔"
+}

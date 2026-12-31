@@ -1,0 +1,229 @@
+{
+  "amount": {
+    "digits": 2,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "1,000.00",
+      null
+    ],
+    "min": "0",
+    "max": "20000000",
+    "extra": [
+      [
+        "0",
+        0
+      ],
+      [
+        "0.01",
+        1
+      ],
+      [
+        "1000.00",
+        100000
+      ],
+      [
+        "2400.50",
+        240050
+      ],
+      [
+        "-1.00",
+        null
+      ],
+      [
+        "1000.123",
+        null
+      ]
+    ],
+    "basis": "FR-EUR-AMOUNT: Strict non-negative EUR parser (2 decimal places, ungrouped, unsigned)"
+  },
+  "fields": {
+    "leaseTypeField": {
+      "field": "leaseType",
+      "outputId": "maxDepositEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "meuble",
+        200000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "commercial",
+          null
+        ],
+        [
+          "saisonnier",
+          null
+        ]
+      ],
+      "basis": "Loi 89-462 Art. 22 lease type enum (vide / meuble / bail_mobilite)"
+    },
+    "monthlyRentHorsChargesEurField": {
+      "field": "monthlyRentHorsChargesEur",
+      "outputId": "maxDepositEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "1200.00",
+        120000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "0.00",
+          null
+        ],
+        [
+          "-100.00",
+          null
+        ],
+        [
+          "1,000.00",
+          null
+        ],
+        [
+          "1000.123",
+          null
+        ],
+        [
+          "100000.01",
+          null
+        ]
+      ],
+      "basis": "Monthly rent excl. charges (> 0, 0.01..100000.00 EUR, ungrouped, <=2dp)"
+    },
+    "depositPaidEurField": {
+      "field": "depositPaidEur",
+      "outputId": "depositExcessEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "1500.00",
+        50000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "1,500.00",
+          null
+        ],
+        [
+          "1000.999",
+          null
+        ],
+        [
+          "200000.01",
+          null
+        ]
+      ],
+      "basis": "Actual deposit paid (0.00..200000.00 EUR, ungrouped, <=2dp)"
+    },
+    "exitInventoryConformingField": {
+      "field": "exitInventoryConforming",
+      "outputId": "returnDeadlineMonths",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "false",
+        2
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "yes",
+          null
+        ],
+        [
+          "1",
+          null
+        ]
+      ],
+      "basis": "Exit inventory conformity boolean (true -> 1 month, false -> 2 months)"
+    },
+    "lateMonthsCommencedField": {
+      "field": "lateMonthsCommenced",
+      "outputId": "latePenaltyEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "3",
+        30000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "121",
+          null
+        ],
+        [
+          "1.5",
+          null
+        ]
+      ],
+      "basis": "Commenced late months past statutory deadline (integer 0..120)"
+    }
+  },
+  "boundaries": {
+    "depositCapBreachVide": {
+      "field": "depositPaidEur",
+      "outputId": "depositExcessEur",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "999.99",
+        0
+      ],
+      "at": [
+        "1000.00",
+        0
+      ],
+      "after": [
+        "1000.01",
+        1
+      ],
+      "basis": "Loi 89-462 Art. 22: vide lease deposit cap = 1 month HC (€1,000.00); €1,000.01 breaches by €0.01"
+    },
+    "lateMonthsZeroToOne": {
+      "field": "lateMonthsCommenced",
+      "outputId": "latePenaltyEur",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "0",
+        0
+      ],
+      "at": [
+        "1",
+        10000
+      ],
+      "after": [
+        "2",
+        20000
+      ],
+      "basis": "Loi 89-462 Art. 22 al. 7: 0 late months = €0; 1st commenced month = 10% (€100); 2nd = 20% (€200)"
+    }
+  }
+}

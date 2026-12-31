@@ -1,272 +1,218 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" data-region="FR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="Checks French 1-month/2-month deposit return deadline, calculates statutory 10% monthly late penalty (Loi n° 89-462 Art. 22), and prints a formal Mise en demeure letter.">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="description" content="Calculate France 2026 statutory security deposit caps (1m vide, 2m meublé, €0 bail mobilité), 1-month/2-month return deadlines, 20% copropriété holdback cap, and 10% monthly late penalty under Loi n° 89-462 Art. 22.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="France Deposit 10% Penalty — Restitution Dépôt de Garantie">
-  <meta property="og:description" content="French rental deposit deadline checker, 10% monthly statutory late penalty calculator, and printable Mise en demeure (LRAR) letter.">
-  <title>France Deposit 10% Penalty</title>
+  <meta property="og:title" content="Dépôt de Garantie &amp; Majoration 10 % (2026)">
+  <meta property="og:description" content="Calculateur hors ligne Loi n° 89-462 Art. 22 : plafond du dépôt de garantie (vide 1 mois, meublé 2 mois, bail mobilité 0 €), délai 1/2 mois et pénalité de retard 10 %/mois.">
+  <title>Dépôt de Garantie &amp; Majoration 10 % (2026)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
-  <script defer src="./versions.js"></script>
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Aller au calculateur</a>
+  <main id="main">
     <header class="topbar">
-      <div class="title-block">
+      <div class="brand">
         <div class="title-row">
-          <strong id="appTitle" data-text="appTitle">France Deposit 10% Penalty</strong>
-          <span class="release-meta" dir="ltr">
-            <small id="version"></small>
-            <small class="beta-tag">· Beta</small>
-            <small class="byline">by TaiOne</small>
-          </span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M8 10.5h7M8 13.5h6M15.5 8.5a4 4 0 1 0 0 7" fill="none"></path>
+          </svg>
+          <strong data-text="appName">Dépôt de Garantie FR 2026</strong>
         </div>
-        <p class="subtitle" data-text="subtitle">France · Law No. 89-462 (Art. 22) · Local Calculator</p>
+        <span class="sub" data-text="appSub">France · Loi n° 89-462 Art. 22 · Plafond 1/2 mois, délai &amp; pénalité 10 %</span>
       </div>
-      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="top-actions">
+        <label class="sr-only" for="langSelect" data-text="langLabel">Langue</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="fr" selected>Français</option>
+          <option value="en">EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="fr-depot-garantie-offline.html" data-text="offlineSave" data-title="offlineTitle">HTML hors ligne</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">À propos</button>
+      </div>
     </header>
 
-    <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
-      <span data-text="fatalError">An unexpected error occurred.</span>
-      <button id="fatalResetBtn" type="button" data-text="fatalReset">Reset &amp; reload</button>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">Loi 89-462 Art. 22 (2026) : Vide 1 mois HC · Meublé 2 mois HC · Bail mobilité 0 € · Restitution 1 ou 2 mois · Retard 10 %/mois</span>
     </div>
 
-    <div class="workspace">
-      <section class="card calc-card" aria-labelledby="calcHeading">
-        <div class="card-head">
-          <h1 id="calcHeading" data-text="calcHeading">Lease Details</h1>
-          <div class="head-actions">
-            <button id="sampleBtn" type="button" class="ghost-btn" data-text="loadSample">Sample</button>
-            <button id="resetBtn" type="button" class="ghost-btn danger-ghost" data-text="clear">Reset</button>
-          </div>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
+
+    <section class="mobile-summary-strip" aria-label="Résumé Dépôt de Garantie">
+      <div class="ms-item"><span data-text="msMaxDeposit">Plafond légal</span><strong id="msMaxDepositVal">1 000,00 €</strong></div>
+      <div class="ms-item"><span data-text="msDeadline">Délai légal</span><strong id="msDeadlineVal">1 mois</strong></div>
+      <div class="ms-item"><span data-text="msPenalty">Majoration 10 %</span><strong id="msPenaltyVal">0,00 €</strong></div>
+    </section>
+
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Bail, dépôt &amp; retard de restitution (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Réinitialiser</button>
         </div>
 
-        <div class="field-grid">
-          <div class="field">
-            <label for="keyDate" data-text="keyDateLabel">Key return date</label>
-            <input id="keyDate" type="date">
-          </div>
-          <div class="field">
-            <label for="asOfDate" data-text="asOfDateLabel">Reference / return date</label>
-            <input id="asOfDate" type="date">
-          </div>
+        <div class="preset-row" role="group" aria-label="Scénarios rapides">
+          <button type="button" class="chip" data-preset="videConforme" data-text="presetVideConforme">Vide · 1 000 €</button>
+          <button type="button" class="chip" data-preset="videLate3m" data-text="presetVideLate3m">Vide · 3 mois retard</button>
+          <button type="button" class="chip" data-preset="meubleNonConforme" data-text="presetMeubleNonConforme">Meublé · 1 200 €</button>
+          <button type="button" class="chip" data-preset="bailMobilite" data-text="presetBailMobilite">Bail mobilité · 0 €</button>
         </div>
 
-        <div class="field">
-          <span class="field-label" data-text="edlLabel">Move-out inspection (EDL)</span>
-          <div class="segmented" role="group" aria-label="Move-out inspection">
-            <button id="edlConforme" type="button" class="seg-btn" aria-pressed="true" data-text="edlConforme">Conforming (1 month)</button>
-            <button id="edlNonConforme" type="button" class="seg-btn" aria-pressed="false" data-text="edlNonConforme">Non-conforming (2 months)</button>
-          </div>
-        </div>
-
-        <div class="field-grid">
-          <div class="field">
-            <label for="depositAmount" data-text="depositLabel">Security deposit (€)</label>
-            <input id="depositAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="900">
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="leaseType" data-text="lblLeaseType">Type de bail (plafond légal)</label>
+            <select id="leaseType" name="leaseType">
+              <option value="vide" data-text="leaseVide" selected>Vide (max 1 mois HC)</option>
+              <option value="meuble" data-text="leaseMeuble">Meublé (max 2 mois HC)</option>
+              <option value="bail_mobilite" data-text="leaseMobilite">Bail mobilité (0 €)</option>
+            </select>
+            <small class="hint" data-text="hintLeaseType">Vide : 1 mois HC max · Meublé : 2 mois HC max · Bail mobilité : dépôt interdit (0 €).</small>
           </div>
           <div class="field">
-            <label for="rentAmount" data-text="rentLabel">Monthly rent excl. charges (€)</label>
-            <input id="rentAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="900">
+            <label for="monthlyRentHorsChargesEur" data-text="lblRent">Loyer mensuel hors charges (€)</label>
+            <input id="monthlyRentHorsChargesEur" name="monthlyRentHorsChargesEur" type="text" inputmode="decimal" autocomplete="off" value="1000.00">
+            <small class="hint" data-text="hintRent">Loyer en principal hors charges (base du plafond et de la majoration 10 %).</small>
+          </div>
+          <div class="field">
+            <label for="depositPaidEur" data-text="lblDepositPaid">Dépôt de garantie versé (€)</label>
+            <input id="depositPaidEur" name="depositPaidEur" type="text" inputmode="decimal" autocomplete="off" value="1000.00">
+            <small class="hint" data-text="hintDepositPaid">Montant effectivement versé (vérifie un éventuel dépassement du plafond légal).</small>
+          </div>
+          <div class="field field-wide">
+            <label for="exitInventoryConforming" data-text="lblEdl">État des lieux de sortie (EDL)</label>
+            <select id="exitInventoryConforming" name="exitInventoryConforming">
+              <option value="true" data-text="edlConforming" selected>Conforme (délai 1 mois)</option>
+              <option value="false" data-text="edlNonConforming">Non conforme (2 mois)</option>
+            </select>
+            <small class="hint" data-text="hintEdl">Conforme à l'entrée : restitution sous 1 mois. Réserves / dégradations : 2 mois.</small>
+          </div>
+          <div class="field">
+            <label for="lateMonthsCommenced" data-text="lblLateMonths">Mois de retard commencés</label>
+            <input id="lateMonthsCommenced" name="lateMonthsCommenced" type="text" inputmode="numeric" autocomplete="off" value="0">
+            <small class="hint" data-text="hintLateMonths">Nombre de périodes mensuelles entamées après l'échéance (0–120 ; 10 %/mois).</small>
           </div>
         </div>
-        <p class="field-note" data-text="rentHint">The 10% penalty is based on monthly rent excl. charges, not the deposit.</p>
 
-        <div class="field">
-          <label for="deductionsAmount" data-text="deductionsLabel">Justified deductions (€)</label>
-          <input id="deductionsAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
-        </div>
-
-        <div class="check-group">
-          <label class="check-row" for="coproHoldback">
-            <input id="coproHoldback" type="checkbox">
-            <span data-text="coproLabel">Condominium (copropriété): max 20% holdback pending annual accounts</span>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Enregistrer dans ce navigateur</span>
           </label>
-          <label class="check-row" for="newAddressSent">
-            <input id="newAddressSent" type="checkbox" checked>
-            <span data-text="newAddressLabel">Forwarding address given to landlord (required for 10% penalty)</span>
-          </label>
-        </div>
-
-        <details id="letterDetails" class="letter-details">
-          <summary data-text="letterDetailsTitle">Customize formal letter (names, addresses, IBAN)</summary>
-          <div class="details-body">
-            <div class="field-grid">
-              <div class="field">
-                <label for="tenantName" data-text="tenantNameLabel">Tenant full name</label>
-                <input id="tenantName" type="text" autocomplete="name" placeholder="Camille Dupont">
-              </div>
-              <div class="field">
-                <label for="cityDate" data-text="cityDateLabel">City (Fait à)</label>
-                <input id="cityDate" type="text" placeholder="Lyon">
-              </div>
-            </div>
-            <div class="field">
-              <label for="tenantNewAddr" data-text="tenantNewAddrLabel">Tenant forwarding address</label>
-              <input id="tenantNewAddr" type="text" placeholder="14 rue de la République, 69002 Lyon">
-            </div>
-            <div class="field-grid">
-              <div class="field">
-                <label for="landlordName" data-text="landlordNameLabel">Landlord or agency</label>
-                <input id="landlordName" type="text" placeholder="Agence / Bailleur">
-              </div>
-              <div class="field">
-                <label for="keyMethod" data-text="keyMethodLabel">Key handover method</label>
-                <select id="keyMethod">
-                  <option value="hand" data-text="keyMethodHand">In person (with receipt)</option>
-                  <option value="lrar" data-text="keyMethodLrar">Registered mail (LRAR)</option>
-                  <option value="bailiff" data-text="keyMethodBailiff">Bailiff (Commissaire de justice)</option>
-                </select>
-              </div>
-            </div>
-            <div class="field">
-              <label for="landlordAddr" data-text="landlordAddrLabel">Landlord address</label>
-              <input id="landlordAddr" type="text" placeholder="8 avenue Jean Jaurès, 69007 Lyon">
-            </div>
-            <div class="field">
-              <label for="propertyAddr" data-text="propertyAddrLabel">Rented property address</label>
-              <input id="propertyAddr" type="text" placeholder="22 rue Victor Hugo, 69002 Lyon">
-            </div>
-            <div class="field">
-              <label for="tenantIban" data-text="tenantIbanLabel">Refund IBAN (optional)</label>
-              <input id="tenantIban" type="text" placeholder="FR76 ...." dir="ltr">
-            </div>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Effacer les données</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Confirmer ?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Annuler</button>
           </div>
-        </details>
+        </div>
       </section>
 
-      <section class="card result-card" aria-labelledby="resultHeading">
-        <div class="result-head">
-          <h2 id="resultHeading" data-text="resultHeading">Deadline &amp; 10% Penalty</h2>
-          <span id="statusBadge" class="status-badge">OVERDUE</span>
-        </div>
-
-        <div class="metrics-grid">
-          <div class="metric">
-            <span class="metric-label" data-text="deadlineLabel">Statutory deadline</span>
-            <strong id="outDeadline" class="metric-value" dir="ltr">—</strong>
-            <small id="outRuleNote" class="metric-sub"></small>
-          </div>
-          <div class="metric">
-            <span class="metric-label" data-text="delayLabel">Overdue period</span>
-            <strong id="outDelay" class="metric-value" dir="ltr">—</strong>
-            <small id="outMonthsNote" class="metric-sub"></small>
-          </div>
-          <div class="metric">
-            <span class="metric-label" data-text="principalLabel">Deposit balance due</span>
-            <strong id="outPrincipal" class="metric-value" dir="ltr">—</strong>
-            <small id="outPrincipalNote" class="metric-sub"></small>
-          </div>
-          <div class="metric">
-            <span class="metric-label" data-text="penaltyLabel">Statutory penalty (10% / mo)</span>
-            <strong id="outPenalty" class="metric-value" dir="ltr">—</strong>
-            <small id="outPenaltyNote" class="metric-sub"></small>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">Résultat légal (Art. 22 · 2026)</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Copier</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Export CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Partager</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Imprimer A4</button>
           </div>
         </div>
 
-        <div class="total-bar">
-          <span data-text="totalLabel">Total due</span>
-          <output id="outTotal" dir="ltr">0,00 €</output>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiMaxDeposit">Plafond légal du dépôt</span>
+            <strong id="kpiMaxDepositVal" class="kpi-value">1 000,00 €</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiDeadline">Délai légal de restitution</span>
+            <strong id="kpiDeadlineVal" class="kpi-value">1 mois</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiPenalty">Majoration de retard (10 %/mois)</span>
+            <strong id="kpiPenaltyVal" class="kpi-value">0,00 €</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiTotal">Total réclamable (dépôt + pénalité)</span>
+            <strong id="kpiTotalVal" class="kpi-value">1 000,00 €</strong>
+          </div>
         </div>
 
-        <p id="warningBox" class="warning-box" hidden></p>
-
-        <div class="action-bar">
-          <button id="printBtn" type="button" class="primary-btn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span data-text="printBtn">Print / PDF</span>
-          </button>
-          <button id="copyLetterBtn" type="button" class="secondary-btn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span data-text="copyLetterBtn">Copy letter</span>
-          </button>
-          <button id="shareBtn" type="button" class="secondary-btn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
-            <span data-text="shareBtn">Share</span>
-          </button>
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Détail réglementaire (Loi n° 89-462 Art. 22)</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowLeaseCap">Plafond légal du dépôt</dt><dd id="rowLeaseCapVal">—</dd></div>
+            <div><dt data-text="rowDepositPaid">Dépôt de garantie versé</dt><dd id="rowDepositPaidVal">—</dd></div>
+            <div><dt data-text="rowExcess">Dépassement du plafond (trop-perçu)</dt><dd id="rowExcessVal">—</dd></div>
+            <div><dt data-text="rowDeadline">Délai légal de restitution</dt><dd id="rowDeadlineVal">—</dd></div>
+            <div><dt data-text="rowMonthlyPenalty">Majoration mensuelle (10 % loyer HC)</dt><dd id="rowMonthlyPenaltyVal">—</dd></div>
+            <div><dt data-text="rowLatePenalty">Majoration totale de retard</dt><dd id="rowLatePenaltyVal">—</dd></div>
+            <div><dt data-text="rowCopro">Provision copropriété max. (20 %)</dt><dd id="rowCoproVal">—</dd></div>
+            <div><dt data-text="rowTotal">Total réclamable (hors retenues)</dt><dd id="rowTotalVal">—</dd></div>
+          </dl>
         </div>
 
-        <div class="letter-wrap">
-          <div class="letter-caption" data-text="letterPreviewHeading">Formal Demand Letter (LRAR · Official French)</div>
-          <article id="letterPaper" class="letter-paper" lang="fr" dir="ltr" aria-label="Mise en demeure">
-            <pre id="letterContent"></pre>
-          </article>
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Presse-papiers bloqué — sélectionnez et copiez le texte ci-dessous :</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Fermer</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
         </div>
-
-        <p class="legal-disclaimer" data-text="legalDisclaimer">Local estimate only — not formal legal advice. Statutory basis: Art. 22, French Law No. 89-462 of 6 July 1989.</p>
       </section>
     </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Base légale (2026) &amp; avertissement</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.service-public.fr/particuliers/vosdroits/F31269" target="_blank" rel="noopener noreferrer">Service-Public.fr (F31269) — Dépôt de garantie dans un bail d'habitation (plafonds, délais 1/2 mois &amp; pénalité 10 %)</a></li>
+        <li><a href="https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000031009745" target="_blank" rel="noopener noreferrer">Légifrance — Loi n° 89-462 du 6 juillet 1989, Article 22 (dépôt de garantie, provision 20 % &amp; majoration 10 %)</a></li>
+      </ul>
+    </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog" class="dialog-head">
-      <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <div class="lang-row">
-      <label for="language" data-text="language">Language</label>
-      <select id="language" aria-label="Language"></select>
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">À propos</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Fermer</button>
     </div>
-
-    <div class="help-sections">
-      <p><strong data-text="helpScopeTitle">France only:</strong> <span data-text="helpScopeBody"></span></p>
-      <p><strong data-text="helpDeadlineTitle">1-month or 2-month deadline:</strong> <span data-text="helpDeadlineBody"></span></p>
-      <p><strong data-text="helpPenaltyTitle">10% monthly penalty:</strong> <span data-text="helpPenaltyBody"></span></p>
-      <p><strong data-text="helpAddressTitle">Forwarding address &amp; 20% holdback:</strong> <span data-text="helpAddressBody"></span></p>
-      <p><strong data-text="helpPrivacyTitle">100% local &amp; private:</strong> <span data-text="helpPrivacyBody"></span></p>
-      <p><strong data-text="helpDisclaimerTitle">Disclaimer:</strong> <span data-text="helpDisclaimerBody"></span></p>
-    </div>
-
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>fr-depot-garantie-2026</code> · <span id="activeVersion">v003</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="fr-depot-garantie.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Mises à jour automatiques en ligne</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Vérifier les mises à jour</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-depot-garantie&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undoBtn">Undo</button>
-  </div>
 </body>
 </html>

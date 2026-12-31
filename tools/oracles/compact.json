@@ -1,0 +1,136 @@
+{
+  "appId": "fr-depot-garantie",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "leaseType": "vide",
+    "monthlyRentHorsChargesEur": "1000.00",
+    "depositPaidEur": "1000.00",
+    "exitInventoryConforming": "true",
+    "lateMonthsCommenced": "0"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "1,000.00",
+        null
+      ],
+      "min": "0",
+      "max": "20000000",
+      "extra": [
+        ["0", 0],
+        ["0.01", 1],
+        ["1000.00", 100000],
+        ["2400.50", 240050],
+        ["-1.00", null],
+        ["1000.123", null]
+      ],
+      "basis": "FR-EUR-AMOUNT: Strict non-negative EUR parser (2 decimal places, ungrouped, unsigned)"
+    },
+    "fields": {
+      "leaseTypeField": {
+        "field": "leaseType",
+        "outputId": "maxDepositEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["meuble", 200000],
+        "cases": [["", null], ["commercial", null], ["saisonnier", null]],
+        "basis": "Loi 89-462 Art. 22 lease type enum (vide / meuble / bail_mobilite)"
+      },
+      "monthlyRentHorsChargesEurField": {
+        "field": "monthlyRentHorsChargesEur",
+        "outputId": "maxDepositEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["1200.00", 120000],
+        "cases": [["", null], ["0.00", null], ["-100.00", null], ["1,000.00", null], ["1000.123", null], ["100000.01", null]],
+        "basis": "Monthly rent excl. charges (> 0, 0.01..100000.00 EUR, ungrouped, <=2dp)"
+      },
+      "depositPaidEurField": {
+        "field": "depositPaidEur",
+        "outputId": "depositExcessEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["1500.00", 50000],
+        "cases": [["", null], ["-1.00", null], ["1,500.00", null], ["1000.999", null], ["200000.01", null]],
+        "basis": "Actual deposit paid (0.00..200000.00 EUR, ungrouped, <=2dp)"
+      },
+      "exitInventoryConformingField": {
+        "field": "exitInventoryConforming",
+        "outputId": "returnDeadlineMonths",
+        "evaluationDate": "2026-06-01",
+        "valid": ["false", 2],
+        "cases": [["", null], ["yes", null], ["1", null]],
+        "basis": "Exit inventory conformity boolean (true -> 1 month, false -> 2 months)"
+      },
+      "lateMonthsCommencedField": {
+        "field": "lateMonthsCommenced",
+        "outputId": "latePenaltyEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["3", 30000],
+        "cases": [["", null], ["-1", null], ["121", null], ["1.5", null]],
+        "basis": "Commenced late months past statutory deadline (integer 0..120)"
+      }
+    },
+    "boundaries": {
+      "depositCapBreachVide": {
+        "field": "depositPaidEur",
+        "outputId": "depositExcessEur",
+        "evaluationDate": "2026-06-01",
+        "before": ["999.99", 0],
+        "at": ["1000.00", 0],
+        "after": ["1000.01", 1],
+        "basis": "Loi 89-462 Art. 22: vide lease deposit cap = 1 month HC (€1,000.00); €1,000.01 breaches by €0.01"
+      },
+      "lateMonthsZeroToOne": {
+        "field": "lateMonthsCommenced",
+        "outputId": "latePenaltyEur",
+        "evaluationDate": "2026-06-01",
+        "before": ["0", 0],
+        "at": ["1", 10000],
+        "after": ["2", 20000],
+        "basis": "Loi 89-462 Art. 22 al. 7: 0 late months = €0; 1st commenced month = 10% (€100); 2nd = 20% (€200)"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "LAW-SPEC Case 1: Vide €1,000 HC, conforming exit -> cap €1,000, 1m deadline, €0 penalty", {}, {"maxDepositEur": 100000, "depositExcessEur": 0, "isCapBreached": false, "returnDeadlineMonths": 1, "monthlyPenaltyEur": 10000, "latePenaltyEur": 0, "totalClaimableEur": 100000, "coproMaxHoldbackEur": 20000}, "vide 1x1000=1000; EDL true->1m; 0 late->0"],
+    ["O02", "LAW-SPEC Case 2: Meuble €1,200 HC, non-conforming exit -> cap €2,400, 2m deadline", {"leaseType": "meuble", "monthlyRentHorsChargesEur": "1200.00", "depositPaidEur": "2400.00", "exitInventoryConforming": "false"}, {"maxDepositEur": 240000, "depositExcessEur": 0, "isCapBreached": false, "returnDeadlineMonths": 2, "monthlyPenaltyEur": 12000, "latePenaltyEur": 0, "totalClaimableEur": 240000, "coproMaxHoldbackEur": 48000}, "meuble 2x1200=2400; EDL false->2m"],
+    ["O03", "LAW-SPEC Case 3: Bail mobilite €1,000 HC -> €0 deposit permitted", {"leaseType": "bail_mobilite", "depositPaidEur": "0.00"}, {"maxDepositEur": 0, "depositExcessEur": 0, "isCapBreached": false, "returnDeadlineMonths": 1, "monthlyPenaltyEur": 10000, "latePenaltyEur": 0, "totalClaimableEur": 0, "coproMaxHoldbackEur": 0}, "bail_mobilite cap=0; paid=0 -> compliant"],
+    ["O04", "LAW-SPEC Case 4: €1,000 HC, 3 commenced late months -> €300 penalty", {"lateMonthsCommenced": "3"}, {"maxDepositEur": 100000, "returnDeadlineMonths": 1, "monthlyPenaltyEur": 10000, "latePenaltyEur": 30000, "totalClaimableEur": 130000}, "3 * 10% * 1000 = 300.00"],
+    ["O05", "LAW-SPEC Case 5: €1,500 HC, 0 late months -> €0 penalty", {"monthlyRentHorsChargesEur": "1500.00", "depositPaidEur": "1500.00", "lateMonthsCommenced": "0"}, {"maxDepositEur": 150000, "returnDeadlineMonths": 1, "monthlyPenaltyEur": 15000, "latePenaltyEur": 0, "totalClaimableEur": 150000, "coproMaxHoldbackEur": 30000}, "0 * 10% * 1500 = 0.00"],
+    ["O06", "Vide cap breach by €0.01 (€1,000.01 paid on €1,000 rent)", {"depositPaidEur": "1000.01"}, {"maxDepositEur": 100000, "depositExcessEur": 1, "isCapBreached": true, "totalClaimableEur": 100001}, "1000.01 - 1000.00 = 0.01 excess"],
+    ["O07", "Vide cap breach by €500 (€1,500 paid on €1,000 rent)", {"depositPaidEur": "1500.00"}, {"maxDepositEur": 100000, "depositExcessEur": 50000, "isCapBreached": true, "totalClaimableEur": 150000}, "1500 - 1000 = 500 excess"],
+    ["O08", "Vide below cap (€800 paid on €1,000 rent)", {"depositPaidEur": "800.00"}, {"maxDepositEur": 100000, "depositExcessEur": 0, "isCapBreached": false, "coproMaxHoldbackEur": 16000, "totalClaimableEur": 80000}, "800 <= 1000 compliant; copro 20%=160"],
+    ["O09", "Meuble exact cap (€1,900 paid on €950 rent)", {"leaseType": "meuble", "monthlyRentHorsChargesEur": "950.00", "depositPaidEur": "1900.00"}, {"maxDepositEur": 190000, "depositExcessEur": 0, "isCapBreached": false, "monthlyPenaltyEur": 9500, "coproMaxHoldbackEur": 38000}, "2 * 950 = 1900 exact cap"],
+    ["O10", "Meuble cap breach by €0.01 (€2,400.01 paid on €1,200 rent)", {"leaseType": "meuble", "monthlyRentHorsChargesEur": "1200.00", "depositPaidEur": "2400.01"}, {"maxDepositEur": 240000, "depositExcessEur": 1, "isCapBreached": true}, "2400.01 - 2400.00 = 0.01 excess"],
+    ["O11", "Meuble cap breach €600 + non-conforming EDL + 2m late", {"leaseType": "meuble", "monthlyRentHorsChargesEur": "1000.00", "depositPaidEur": "2600.00", "exitInventoryConforming": "false", "lateMonthsCommenced": "2"}, {"maxDepositEur": 200000, "depositExcessEur": 60000, "isCapBreached": true, "returnDeadlineMonths": 2, "latePenaltyEur": 20000, "totalClaimableEur": 280000}, "cap 2000, excess 600, 2m late=200, total=2800"],
+    ["O12", "Bail mobilite illegal €1.00 deposit -> breached", {"leaseType": "bail_mobilite", "depositPaidEur": "1.00"}, {"maxDepositEur": 0, "depositExcessEur": 100, "isCapBreached": true, "totalClaimableEur": 100}, "bail_mobilite forbids any deposit"],
+    ["O13", "Bail mobilite illegal €0.01 deposit -> breached by €0.01", {"leaseType": "bail_mobilite", "depositPaidEur": "0.01"}, {"maxDepositEur": 0, "depositExcessEur": 1, "isCapBreached": true, "totalClaimableEur": 1}, "0.01 > 0 cap"],
+    ["O14", "Bail mobilite illegal €1,000 deposit + 1m late", {"leaseType": "bail_mobilite", "monthlyRentHorsChargesEur": "1000.00", "depositPaidEur": "1000.00", "lateMonthsCommenced": "1"}, {"maxDepositEur": 0, "depositExcessEur": 100000, "isCapBreached": true, "latePenaltyEur": 10000, "totalClaimableEur": 110000}, "excess 1000 + 1m late penalty 100"],
+    ["O15", "Bail mobilite non-conforming EDL -> 2m deadline, €0 cap", {"leaseType": "bail_mobilite", "depositPaidEur": "0.00", "exitInventoryConforming": "false"}, {"maxDepositEur": 0, "depositExcessEur": 0, "isCapBreached": false, "returnDeadlineMonths": 2, "latePenaltyEur": 0}, "EDL false -> 2 months"],
+    ["O16", "1 commenced month late on vide €1,000 -> €100 penalty", {"lateMonthsCommenced": "1"}, {"monthlyPenaltyEur": 10000, "latePenaltyEur": 10000, "totalClaimableEur": 110000}, "1 * 10% * 1000 = 100"],
+    ["O17", "2 commenced months late on vide €1,000 -> €200 penalty", {"lateMonthsCommenced": "2"}, {"latePenaltyEur": 20000, "totalClaimableEur": 120000}, "2 * 10% * 1000 = 200"],
+    ["O18", "6 commenced months late on vide €850 -> €510 penalty", {"monthlyRentHorsChargesEur": "850.00", "depositPaidEur": "850.00", "lateMonthsCommenced": "6"}, {"maxDepositEur": 85000, "monthlyPenaltyEur": 8500, "latePenaltyEur": 51000, "totalClaimableEur": 136000}, "6 * 85 = 510; 850+510=1360"],
+    ["O19", "12 commenced months late on vide €1,000 -> €1,200 penalty", {"lateMonthsCommenced": "12"}, {"latePenaltyEur": 120000, "totalClaimableEur": 220000}, "12 * 100 = 1200; 1000+1200=2200"],
+    ["O20", "Non-conforming EDL + 4m late on vide €1,100 -> 2m deadline, €440 penalty", {"monthlyRentHorsChargesEur": "1100.00", "depositPaidEur": "1100.00", "exitInventoryConforming": "false", "lateMonthsCommenced": "4"}, {"returnDeadlineMonths": 2, "monthlyPenaltyEur": 11000, "latePenaltyEur": 44000, "totalClaimableEur": 154000}, "4 * 110 = 440; 1100+440=1540"],
+    ["O21", "Meuble conforming EDL -> 1m deadline + 3m late on €1,400", {"leaseType": "meuble", "monthlyRentHorsChargesEur": "1400.00", "depositPaidEur": "2800.00", "exitInventoryConforming": "true", "lateMonthsCommenced": "3"}, {"maxDepositEur": 280000, "returnDeadlineMonths": 1, "monthlyPenaltyEur": 14000, "latePenaltyEur": 42000, "totalClaimableEur": 322000}, "cap 2800; 3*140=420; total=3220"],
+    ["O22", "HALF_UP tie check: €100.05 * 10% = €10.005 -> €10.01", {"monthlyRentHorsChargesEur": "100.05", "depositPaidEur": "100.05", "lateMonthsCommenced": "1"}, {"maxDepositEur": 10005, "monthlyPenaltyEur": 1001, "latePenaltyEur": 1001, "totalClaimableEur": 11006, "coproMaxHoldbackEur": 2001}, "100.05 * 0.10 = 10.005 HALF_UP -> 10.01"],
+    ["O23", "HALF_UP round down: €100.04 * 10% = €10.004 -> €10.00", {"monthlyRentHorsChargesEur": "100.04", "depositPaidEur": "100.04", "lateMonthsCommenced": "1"}, {"maxDepositEur": 10004, "monthlyPenaltyEur": 1000, "latePenaltyEur": 1000, "totalClaimableEur": 11004, "coproMaxHoldbackEur": 2001}, "100.04 * 0.10 = 10.004 HALF_UP -> 10.00"],
+    ["O24", "Multi-month direct rounding: €999.95 * 3 * 10% = €299.985 -> €299.99", {"monthlyRentHorsChargesEur": "999.95", "depositPaidEur": "999.95", "lateMonthsCommenced": "3"}, {"maxDepositEur": 99995, "monthlyPenaltyEur": 10000, "latePenaltyEur": 29999, "totalClaimableEur": 129994}, "999.95 * 3 * 0.10 = 299.985 -> 299.99"],
+    ["O25", "Minimum rent €0.01, 1m late -> €0.00 penalty", {"monthlyRentHorsChargesEur": "0.01", "depositPaidEur": "0.01", "lateMonthsCommenced": "1"}, {"maxDepositEur": 1, "depositExcessEur": 0, "isCapBreached": false, "monthlyPenaltyEur": 0, "latePenaltyEur": 0, "totalClaimableEur": 1, "coproMaxHoldbackEur": 0}, "0.01 * 0.10 = 0.001 -> 0.00"],
+    ["O26", "Minimum rent €0.01, 5m late -> €0.01 penalty (HALF_UP)", {"monthlyRentHorsChargesEur": "0.01", "depositPaidEur": "0.01", "lateMonthsCommenced": "5"}, {"maxDepositEur": 1, "latePenaltyEur": 1, "totalClaimableEur": 2}, "0.01 * 5 * 0.10 = 0.005 HALF_UP -> 0.01"],
+    ["O27", "Paris studio vide €780.50, 2m late -> €156.10 penalty", {"monthlyRentHorsChargesEur": "780.50", "depositPaidEur": "780.50", "lateMonthsCommenced": "2"}, {"maxDepositEur": 78050, "monthlyPenaltyEur": 7805, "latePenaltyEur": 15610, "totalClaimableEur": 93660, "coproMaxHoldbackEur": 15610}, "2 * 78.05 = 156.10; 780.50+156.10=936.60"],
+    ["O28", "Lyon meuble €1,350, non-conforming, 5m late -> €675 penalty", {"leaseType": "meuble", "monthlyRentHorsChargesEur": "1350.00", "depositPaidEur": "2700.00", "exitInventoryConforming": "false", "lateMonthsCommenced": "5"}, {"maxDepositEur": 270000, "returnDeadlineMonths": 2, "monthlyPenaltyEur": 13500, "latePenaltyEur": 67500, "totalClaimableEur": 337500, "coproMaxHoldbackEur": 54000}, "cap 2700; 5*135=675; total=3375"],
+    ["O29", "Zero deposit paid on vide lease, 2m late -> €200 penalty", {"monthlyRentHorsChargesEur": "1000.00", "depositPaidEur": "0.00", "lateMonthsCommenced": "2"}, {"maxDepositEur": 100000, "depositExcessEur": 0, "isCapBreached": false, "latePenaltyEur": 20000, "totalClaimableEur": 20000, "coproMaxHoldbackEur": 0}, "0 deposit + 200 penalty = 200"],
+    ["O30", "Paris meuble €4,500, exact cap €9,000, 1m late -> €450 penalty", {"leaseType": "meuble", "monthlyRentHorsChargesEur": "4500.00", "depositPaidEur": "9000.00", "lateMonthsCommenced": "1"}, {"maxDepositEur": 900000, "depositExcessEur": 0, "isCapBreached": false, "monthlyPenaltyEur": 45000, "latePenaltyEur": 45000, "totalClaimableEur": 945000, "coproMaxHoldbackEur": 180000}, "cap 9000; 1*450=450; total=9450"],
+    ["O31", "Max late months (120) on €1,000 rent -> €12,000 penalty", {"lateMonthsCommenced": "120"}, {"latePenaltyEur": 1200000, "totalClaimableEur": 1300000}, "120 * 100 = 12000; 1000+12000=13000"],
+    ["O32", "Copropriete 20% holdback rounding: €333.33 * 20% = €66.666 -> €66.67", {"monthlyRentHorsChargesEur": "500.00", "depositPaidEur": "333.33"}, {"maxDepositEur": 50000, "coproMaxHoldbackEur": 6667, "totalClaimableEur": 33333}, "333.33 * 0.20 = 66.666 -> 66.67"],
+    ["O33", "Effective window start 2026-01-01: meuble €2,000, 3m late", {"leaseType": "meuble", "monthlyRentHorsChargesEur": "2000.00", "depositPaidEur": "4000.00", "exitInventoryConforming": "false", "lateMonthsCommenced": "3"}, {"maxDepositEur": 400000, "returnDeadlineMonths": 2, "latePenaltyEur": 60000, "totalClaimableEur": 460000}, "cap 4000; 3*200=600; total=4600", "2026-01-01"],
+    ["O34", "Effective window end 2026-12-31: vide €1,250, 2m late", {"leaseType": "vide", "monthlyRentHorsChargesEur": "1250.00", "depositPaidEur": "1250.00", "exitInventoryConforming": "true", "lateMonthsCommenced": "2"}, {"maxDepositEur": 125000, "returnDeadlineMonths": 1, "latePenaltyEur": 25000, "totalClaimableEur": 150000}, "cap 1250; 2*125=250; total=1500", "2026-12-31"]
+  ]
+}

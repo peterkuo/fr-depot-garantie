@@ -1,0 +1,64 @@
+{
+  "version": "1.2.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "FR-EUR-AMOUNT: Strict non-negative EUR parser (2 decimal places, ungrouped, unsigned)",
+      "regional": true
+    },
+    "leaseTypeField": {
+      "kind": "field",
+      "basis": "Loi 89-462 Art. 22 lease type enum (vide / meuble / bail_mobilite)",
+      "regional": true
+    },
+    "monthlyRentHorsChargesEurField": {
+      "kind": "field",
+      "basis": "Monthly rent excl. charges (> 0, 0.01..100000.00 EUR, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "depositPaidEurField": {
+      "kind": "field",
+      "basis": "Actual deposit paid (0.00..200000.00 EUR, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "exitInventoryConformingField": {
+      "kind": "field",
+      "basis": "Exit inventory conformity boolean (true -> 1 month, false -> 2 months)",
+      "regional": true
+    },
+    "lateMonthsCommencedField": {
+      "kind": "field",
+      "basis": "Commenced late months past statutory deadline (integer 0..120)",
+      "regional": true
+    },
+    "depositCapBreachVide": {
+      "kind": "boundary",
+      "basis": "Loi 89-462 Art. 22: vide lease deposit cap = 1 month HC (€1,000.00); €1,000.01 breaches by €0.01",
+      "regional": true
+    },
+    "lateMonthsZeroToOne": {
+      "kind": "boundary",
+      "basis": "Loi 89-462 Art. 22 al. 7: 0 late months = €0; 1st commenced month = 10% (€100); 2nd = 20% (€200)",
+      "regional": true
+    }
+  }
+}
