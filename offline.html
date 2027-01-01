@@ -10,7 +10,7 @@
   <meta property="og:title" content="Dépôt de Garantie &amp; Majoration 10 % (2026)">
   <meta property="og:description" content="Calculateur hors ligne Loi n° 89-462 Art. 22 : plafond du dépôt de garantie (vide 1 mois, meublé 2 mois, bail mobilité 0 €), délai 1/2 mois et pénalité de retard 10 %/mois.">
   <title>Dépôt de Garantie &amp; Majoration 10 % (2026)</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ygKk0kfOO4kMb8Lrw1f1tyJwpFjssZFhUEyEz9ff7rY=' 'sha256-NUm1Wdc3APIBUqDmztn0HwvO1lKgovQTwJ7rB30pEws=' 'sha256-U7ua/l4b+vHYZNe3eYLVJKaG3QQRcmJ9ae159QWpm/A=' 'sha256-kbJT3jS6JZfoYqIceQNxvaJZbDXIPieonQOqI9PDEHU=' 'sha256-8eBwlJiCXrPVWZOxNf+2knnoz78eEpKUtINbTllWKFE=' 'sha256-oaZVQlS09ZBpacq2IXC7mYC4L4ePGVfC3/ggTuuxojU=' 'sha256-YvwYifYcvgxygmmKx9rQWS8jwVL1IKlVl01IqE9T8Wk='; style-src 'sha256-lxukCaiqsaaZgjir75HGygt+DVcsxzSbvCAdxYGzz6g='; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2nZo/F03oOyroxZzVbhkbNLxnE6PJE+xiRUr5cMzcX4=' 'sha256-Z5/x9fs4a2JmqIelgKKlHGSFoP5sAmr4uj3zMcpFpDE=' 'sha256-U7ua/l4b+vHYZNe3eYLVJKaG3QQRcmJ9ae159QWpm/A=' 'sha256-kbJT3jS6JZfoYqIceQNxvaJZbDXIPieonQOqI9PDEHU=' 'sha256-8eBwlJiCXrPVWZOxNf+2knnoz78eEpKUtINbTllWKFE=' 'sha256-oaZVQlS09ZBpacq2IXC7mYC4L4ePGVfC3/ggTuuxojU=' 'sha256-MnbNEyuQ8LOablqo5rCHfskW6n9s9nuuwjbFkOigWlA='; style-src 'sha256-lxukCaiqsaaZgjir75HGygt+DVcsxzSbvCAdxYGzz6g='; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex">
   <style>
 :root {
@@ -626,9 +626,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <p data-text="fixedVersion"></p>
-  </dialog>
+    <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
+</dialog>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -723,7 +724,8 @@ const messages = {
     latest: 'Déjà à jour.',
     updated: 'Mise à jour prête — rechargez la page.',
     updateFailed: 'Impossible de vérifier les mises à jour.',
-    fixedVersion: 'Version hors ligne fixe (pas de mise à jour automatique).'
+    fixedVersion: 'Version hors ligne fixe (pas de mise à jour automatique).',
+    shareApp: "Partager cette app"
   },
   en: {
     title: 'France Deposit Cap & 10% Penalty (2026)',
@@ -814,7 +816,8 @@ const messages = {
     latest: 'Already up to date.',
     updated: 'Update ready — reload to apply.',
     updateFailed: 'Could not check for updates.',
-    fixedVersion: 'Fixed offline build (does not auto-update).'
+    fixedVersion: 'Fixed offline build (does not auto-update).',
+    shareApp: "Share this app"
   },
   'zh-TW': {
     title: '法國租屋押金上限與遲還 10% 罰金（2026）',
@@ -905,7 +908,8 @@ const messages = {
     latest: '已是最新版本。',
     updated: '有新版本可套用 — 請重新整理。',
     updateFailed: '無法檢查更新。',
-    fixedVersion: '固定離線版本（不自動更新）。'
+    fixedVersion: '固定離線版本（不自動更新）。',
+    shareApp: "分享這個 App"
   }
 };
 
@@ -8215,6 +8219,20 @@ function mountCalculatorWorkbench(config) {
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
 })();
 </script>
 </body>

@@ -90,7 +90,8 @@ const messages = {
     latest: 'Déjà à jour.',
     updated: 'Mise à jour prête — rechargez la page.',
     updateFailed: 'Impossible de vérifier les mises à jour.',
-    fixedVersion: 'Version hors ligne fixe (pas de mise à jour automatique).'
+    fixedVersion: 'Version hors ligne fixe (pas de mise à jour automatique).',
+    shareApp: "Partager cette app"
   },
   en: {
     title: 'France Deposit Cap & 10% Penalty (2026)',
@@ -181,7 +182,8 @@ const messages = {
     latest: 'Already up to date.',
     updated: 'Update ready — reload to apply.',
     updateFailed: 'Could not check for updates.',
-    fixedVersion: 'Fixed offline build (does not auto-update).'
+    fixedVersion: 'Fixed offline build (does not auto-update).',
+    shareApp: "Share this app"
   },
   'zh-TW': {
     title: '法國租屋押金上限與遲還 10% 罰金（2026）',
@@ -272,7 +274,8 @@ const messages = {
     latest: '已是最新版本。',
     updated: '有新版本可套用 — 請重新整理。',
     updateFailed: '無法檢查更新。',
-    fixedVersion: '固定離線版本（不自動更新）。'
+    fixedVersion: '固定離線版本（不自動更新）。',
+    shareApp: "分享這個 App"
   }
 };
 
